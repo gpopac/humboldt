@@ -4,6 +4,63 @@
 ## fixe schedule- second ENV plot function, gbm.step fucntion from dismo
 ## fixed 8/27/2025
 ##################################################################################################
+#'
+#' Determine which progress bar mode to use in the current session
+#'
+#' Returns 1 for a Windows GUI progress bar, 2 for a Tcl/Tk GUI progress bar
+#' (used only when the tcltk package is installed and a display server is
+#' available), and 3 for a console text progress bar.  Mode 3 is selected
+#' automatically on headless sessions (e.g. SSH without X11/Wayland), where
+#' Tcl/Tk GUI progress bars cannot be created.  Setting the environment
+#' variable HUMBOLDT_HEADLESS=TRUE forces mode 3 on any platform.
+#' @keywords internal
+.humboldt.userOS <- function() {
+    if (identical(Sys.getenv("HUMBOLDT_HEADLESS"), "TRUE")) {
+        return(3)
+    }
+    sysname <- Sys.info()[["sysname"]]
+    if (identical(sysname, "Windows")) {
+        return(1)
+    }
+    has_display <- if (identical(sysname, "Darwin")) {
+        TRUE
+    } else {
+        nzchar(Sys.getenv("DISPLAY")) || nzchar(Sys.getenv("WAYLAND_DISPLAY"))
+    }
+    if (has_display && requireNamespace("tcltk", quietly = TRUE)) {
+        return(2)
+    }
+    3
+}
+
+#'
+#' Create a progress bar appropriate for the current progress bar mode
+#' @keywords internal
+.humboldt.pb.init <- function(userOS, title, min, max, initial = min, width = 300) {
+    if (userOS == 1) {
+        utils::winProgressBar(title = title, min = min, max = max, width = width)
+    } else if (userOS == 2) {
+        tcltk::tkProgressBar(title = title, label = "", min = min, max = max,
+                             initial = initial, width = width)
+    } else {
+        utils::txtProgressBar(min = min, max = max, initial = initial,
+                              width = width, style = 3)
+    }
+}
+
+#'
+#' Update a progress bar created by .humboldt.pb.init
+#' @keywords internal
+.humboldt.pb.set <- function(userOS, pb, current, title) {
+    if (userOS == 1) {
+        utils::setWinProgressBar(pb, current, title = title)
+    } else if (userOS == 2) {
+        tcltk::setTkProgressBar(pb, current, title = title)
+    } else {
+        utils::setTxtProgressBar(pb, current)
+    }
+}
+
 #' Scrub environment data
 #' @param imported table for analysis  
 #' @return This tool remove NAs and converts all input data to numeric values for analysis in Humboldt. 
@@ -635,7 +692,6 @@ humboldt.niche.similarity <- function(z1, z2, correct.env = T, nae = "NO", thres
 #' @import future
 #' @import future.apply
 #' @import pbapply 
-#' @importFrom tcltk setTkProgressBar
 #' @importFrom parallel detectCores
 #' @export
 #' @examples
@@ -685,10 +741,7 @@ humboldt.equivalence.stat <- function(z1, z2, rep = 100, correct.env = T, kern.s
 	if (kern.smooth == "AUTO"){kern.smooth = "auto"}
 	if (kern.smooth == "Auto"){kern.smooth = "auto"}
     threshinZ <- thresh.espace.z; kern.smoothinZ <- kern.smooth; repT=rep; nacinZ <- nae; Rin <- length(z1$x); cor.envn<-correct.env; pb<-NULL
-    switch(Sys.info()[['sysname']],
-    Windows= {userOS=1},
-    Linux  = {userOS=2},
-    Darwin = {userOS=2})
+    userOS <- .humboldt.userOS()
 	#deal with people who specify too many or all cores
 	tCores<-parallel::detectCores()
 	if(ncores=="ALL"){ncores<-(tCores-1)}
@@ -698,8 +751,7 @@ humboldt.equivalence.stat <- function(z1, z2, rep = 100, correct.env = T, kern.s
 	l <- list()
 	obs.o <- humboldt::humboldt.niche.similarity(z1, z2, correct.env= cor.envn, nae = nacinZ, thresh.espace.z = threshinZ)  #observed niche similarity
 	if (ncores == 1){
-		if (run.silent.equ == F & userOS==1) {pb <- winProgressBar(title = "Initializing",min = 0,max =repT, width = 300)}
-		if (run.silent.equ == F & userOS==2) {pb <-tkProgressBar(title = "Initializing", label = "", min = 0, max = repT, initial = 0, width = 300)}
+		if (run.silent.equ == F) {pb <- .humboldt.pb.init(userOS, title = "Initializing", min = 0, max = repT)}
 		sim.o <- as.data.frame(matrix(unlist(lapply(1:rep, equivalency.iter, z1_sp=z1$sp, z1_glob=z1$glob.g,z2_sp=z2$sp, z2_glob=z2$glob.g, nacinZ, threshinZ, kern.smoothinZ, Rin,pb, repT, ncores, run.silent.equ, cor.envn,userOS)), byrow = TRUE, ncol = 2))}  #simulate random overlap
 		#number of cores attributed for the permutation test
 	if (ncores > 1){
@@ -781,8 +833,7 @@ equivalency.iter<- function(repi,z1_sp, z1_glob, z2_sp, z2_glob, nacinZ, threshi
     sim.o.D <- o.i$D[1]  # storage of overlaps
     sim.o.I <- o.i$I[1]
 	#print(o.i)
-    if (ncores == 1 & run.silent.equ == F & userOS==1){setWinProgressBar(pb, repi, title=paste("Equivalency Test: iteration",repi,"(of", repT,"),", round(((repi/repT)*100), 1), "% done"))}
-	if (ncores == 1 & run.silent.equ == F & userOS==2){setTkProgressBar(pb, repi, title=paste("Iteration",repi,"(of", repT,")"))}
+    if (ncores == 1 & run.silent.equ == F){.humboldt.pb.set(userOS, pb, repi, paste("Equivalency Test: iteration",repi,"(of", repT,"),", round(((repi/repT)*100), 1), "% done"))}
 	return(c(sim.o.D, sim.o.I))
  }
 ################################################################################################## fixed 4/16/2026
@@ -812,7 +863,6 @@ equivalency.iter<- function(repi,z1_sp, z1_glob, z2_sp, z2_glob, nacinZ, threshi
 #' @import future
 #' @import future.apply
 #' @import pbapply 
-#' @importFrom tcltk setTkProgressBar
 #' @importFrom parallel detectCores
 #' @export
 #' @examples
@@ -895,10 +945,7 @@ humboldt.background.stat<- function(g2e, rep = 100, sim.dir = 1, env.reso, kern.
     #store obsereved
     obs.o$D <- o.i$D
     obs.o$I <- o.i$I
-    switch(Sys.info()[['sysname']],
-    Windows= {userOS=1},
-    Linux  = {userOS=2},
-    Darwin = {userOS=2})
+    userOS <- .humboldt.userOS()
 	##deal with people who specify too many or all cores
 	tCores<-parallel::detectCores()
 	if(ncores=="ALL"){ncores<-(tCores-1)}
@@ -908,15 +955,13 @@ humboldt.background.stat<- function(g2e, rep = 100, sim.dir = 1, env.reso, kern.
 	pb<-NULL
 	if (ncores == 1){
 		if (force.equal.sample==T){
-			if (run.silent.bak == F & userOS==1) {pb <- winProgressBar(title = "Initializing",min = 0,max =repT, width = 300)}
-			if (run.silent.bak == F & userOS==2) {pb <-tkProgressBar(title = "Initializing", label = "", min = 0, max = repT, initial = 0, width = 300)}
+			if (run.silent.bak == F) {pb <- .humboldt.pb.init(userOS, title = "Initializing", min = 0, max = repT)}
 			sim.o <- as.data.frame(matrix(unlist(lapply(1:rep, background.iter.e,scores.env12a, scores.env1a, scores.sp1a, scores.env2a, scores.sp2a, scores.env2c, Rana.x, Rana.y, env.reso.sim, run.silent.bak, inE, Rin, ncores, userOS,  threshinZ, kern.smoothinZ, pb, repT)), byrow = TRUE, ncol = 9))
 			}  #simulate random overlap
 			#number of cores attributed for the permutation test
 		# Set parallel plan
 		if (force.equal.sample==F){
-			if (run.silent.bak == F & userOS==1) {pb <- winProgressBar(title = "Initializing",min = 0,max =repT, width = 300)}
-			if (run.silent.bak == F & userOS==2) {pb <-tkProgressBar(title = "Initializing", label = "", min = 0, max = repT, initial = 0, width = 300)}
+			if (run.silent.bak == F) {pb <- .humboldt.pb.init(userOS, title = "Initializing", min = 0, max = repT)}
 			sim.o <- as.data.frame(matrix(unlist(lapply(1:rep, background.iter.r,scores.env12a, scores.env1a, scores.sp1a, scores.env2a, scores.sp2a, scores.env2c, Rana.x, Rana.y, env.reso.sim, run.silent.bak, inE, Rin, ncores, userOS,  threshinZ, kern.smoothinZ, pb, repT)), byrow = TRUE, ncol = 9))}  #simulate random overlap
 			#number of cores attributed for the permutation test
 			}
@@ -1021,8 +1066,7 @@ background.iter.r<- function(repi, scores.env12a, scores.env1a, scores.sp1a, sco
         z1 <- humboldt::humboldt.grid.espace(scores.env12a[,1:2], scores.env1a[,1:2], scores.sp1a[,1:2], kern.smooth = kern.smoothinZ, R = Rin)
 		z2.ran <- humboldt::humboldt.grid.espace(scores.env12a[,1:2], scores.env2a[,1:2], sp2rPCAs1, R = Rin)
 		o.ot <- humboldt::humboldt.niche.similarity(z1,z2.ran, correct.env = inE, nae = "YES", thresh.espace.z = threshinZ)
-        if (ncores == 1 & run.silent.bak == F & userOS==1){setWinProgressBar(pb, repi, title=paste("Background Test: iteration",repi,"(of", repT,"),", round(((repi/repT)*100), 1), "% done"))}
-     	if (ncores == 1 & run.silent.bak == F & userOS==2){setTkProgressBar(pb, repi, title=paste("Iteration",repi,"(of", repT,")"))}
+        if (ncores == 1 & run.silent.bak == F){.humboldt.pb.set(userOS, pb, repi, paste("Background Test: iteration",repi,"(of", repT,"),", round(((repi/repT)*100), 1), "% done"))}
 		#names(sim.o) <- c("D", "I", "nDg", "nDl", "nIg", "nIl", "n.pts", "x.shift", "y.shift")
         sim.o.D <- o.ot$D  # storage of overlaps
         sim.o.I <- o.ot$I
@@ -1067,8 +1111,7 @@ background.iter.e<- function(repi, scores.env12a, scores.env1a, scores.sp1a, sco
         z1 <- humboldt::humboldt.grid.espace(scores.env12a[,1:2], scores.env1a[,1:2], scores.sp1a[,1:2], kern.smooth = kern.smoothinZ, R = Rin)
 		z2.ran <- humboldt::humboldt.grid.espace(scores.env12a[,1:2], scores.env2a[,1:2], sp2rPCAs2, R = Rin)
         o.ot <- humboldt::humboldt.niche.similarity(z1,z2.ran, correct.env = inE, nae = "YES", thresh.espace.z = threshinZ)
-        if (ncores == 1 & run.silent.bak == F & userOS==1){setWinProgressBar(pb, repi, title=paste("Background Test: iteration",repi,"(of", repT,"),", round(((repi/repT)*100), 1), "% done"))}
-     	if (ncores == 1 & run.silent.bak == F & userOS==2){setTkProgressBar(pb, repi, title=paste("Iteration",repi,"(of", repT,")"))}
+        if (ncores == 1 & run.silent.bak == F){.humboldt.pb.set(userOS, pb, repi, paste("Background Test: iteration",repi,"(of", repT,"),", round(((repi/repT)*100), 1), "% done"))}
 		#names(sim.o) <- c("D", "I", "nDg", "nDl", "nIg", "nIl", "n.pts", "x.shift", "y.shift")
         sim.o.D <- o.ot$D  # storage of overlaps
         sim.o.I <- o.ot$I
@@ -1378,7 +1421,6 @@ humboldt.plot.density <- function(x, type = "D", title = "Background") {
 #' @param rarefy.units the units of rarefy.dist parameter, either "km" for kilometers or "dd" for decimal degrees
 #' @param run.silent.rar if run.silent=T, texts boxes displaying progress will not be displayed
 #' @return A script to systematically select localities within a specified area at specified spatial resolution.  The outcome is always the same and is not random.  This reduces sampling biases in downstream analyses- you should do it! Output is a reduced dataset with less spatial autocorrelation.
-#' @importFrom tcltk setTkProgressBar
 #' @importFrom spatstat.geom nndist
 #' @export
 #' @examples
@@ -1405,10 +1447,7 @@ humboldt.plot.density <- function(x, type = "D", title = "Background") {
 #' occ.sp2<-humboldt.occ.rarefy(in.pts=occ.sp2,colxy=2:3, rarefy.dist = 50, rarefy.units = "km")
 
 humboldt.occ.rarefy <- function(in.pts, colxy = 2:3, rarefy.dist = 0, rarefy.units = "km", run.silent.rar = F) {
-    switch(Sys.info()[['sysname']],
-       Windows= {userOS=1},
-       Linux  = {userOS=2},
-       Darwin = {userOS=2})
+    userOS <- .humboldt.userOS()
 	
 	if (rarefy.units == "KM"){rarefy.units = "km"}
 	if (rarefy.units == "Km"){rarefy.units = "km"}
@@ -1438,8 +1477,7 @@ humboldt.occ.rarefy <- function(in.pts, colxy = 2:3, rarefy.dist = 0, rarefy.uni
     }
     
 	nPts<-nrow(xy)
-    if (run.silent.rar == F & userOS==1){pb <- winProgressBar(title = "Initializing",min = 0,max =nPts, width = 300)}
-	if (run.silent.rar == F & userOS==2){pb <- tkProgressBar(title = "Initializing", label = "", min = 0, max = nPts, initial = nPts, width = 300)}
+    if (run.silent.rar == F){pb <- .humboldt.pb.init(userOS, title = "Initializing", min = 0, max = nPts, initial = nPts)}
 	# setup env- sepaerate from distance
     spName <- in.pts[, 1][1]
     new.data <- NULL
@@ -1464,8 +1502,7 @@ humboldt.occ.rarefy <- function(in.pts, colxy = 2:3, rarefy.dist = 0, rarefy.uni
             for (k in 3:6) {
                 nn <- spatstat.geom::nndist(del.min.dist[, "x4r"], del.min.dist[, "y4r"], k = k)
                 delk <- delk & nn == min(nn[delk])
-				if (run.silent.rar == F & userOS==1){setWinProgressBar(pb, length(delk), title=paste(" Rarefying:",length(delk),"remaining localities (of", nPts,"input)"))}
-				if (run.silent.rar == F & userOS==2){setTkProgressBar(pb, length(delk), title=paste(length(delk),"remaining pts (of", nPts))}
+				if (run.silent.rar == F){.humboldt.pb.set(userOS, pb, length(delk), title=paste(" Rarefying:",length(delk),"remaining localities (of", nPts,"input)"))}
 				if (sum(nn[delk] == min(nn[delk])) > 1) {
                   break
                 }
@@ -1497,7 +1534,6 @@ humboldt.occ.rarefy <- function(in.pts, colxy = 2:3, rarefy.dist = 0, rarefy.uni
 #' @param resolution of environmental data (typically in decimal degrees)
 #' @param run.silent.sam=F  If run.silent.sam=T, texts boxes displaying progress will not be displayed. Default value is FASLE.
 #' @return A simple function to sample input environmental data corresponding sites of input occurrence points. Output is a table with environmental variables for each input locality (minus sites with no or missing environmental data).
-#' @importFrom tcltk setTkProgressBar
 #' @export
 #' @examples
 #' library(humboldt)
@@ -1532,10 +1568,7 @@ humboldt.occ.rarefy <- function(in.pts, colxy = 2:3, rarefy.dist = 0, rarefy.uni
 humboldt.sample.spp <- function(dfsp, colspxy = 2:3, colspkept = "xy", dfvar, colvarxy = 1:2, 
     colvar = "all", resolution, run.silent.sam = F) {
 
-    switch(Sys.info()[['sysname']],
-       Windows= {userOS=1},
-       Linux  = {userOS=2},
-       Darwin = {userOS=2})
+    userOS <- .humboldt.userOS()
     
     if (sum(colspkept == "xy") == 1) 
         colspkept <- colspxy
@@ -1559,8 +1592,7 @@ humboldt.sample.spp <- function(dfsp, colspxy = 2:3, colspkept = "xy", dfvar, co
     names(train) <- names(dfvar)[colvar]
     
     npts<-nrow(dfsp)
-    if (run.silent.sam == F & userOS==1){pb <- winProgressBar(title = "Initializing",min = 0, max =npts, width = 300)}
-	if (run.silent.sam == F & userOS==2){pb <- tkProgressBar(title = "Initializing", label = "", min = 0, max = npts, initial = 0, width = 300)}
+    if (run.silent.sam == F){pb <- .humboldt.pb.init(userOS, title = "Initializing", min = 0, max = npts)}
     for (i in 1:nrow(dfsp)) {
         dist <- sqrt((X - x[i])^2 + (Y - y[i])^2)
         min <- min(dist)
@@ -1570,8 +1602,7 @@ humboldt.sample.spp <- function(dfsp, colspxy = 2:3, colspkept = "xy", dfvar, co
             if (length(colvar) == 1) 
                 train[i, ] <- dfvar[dist == min, colvar][1]
         }
-		if (run.silent.sam == F & userOS==1){setWinProgressBar(pb, i, title=paste("Sampling data:",i,"(of",npts,"input)"))}
-		if (run.silent.sam == F & userOS==2){setTkProgressBar(pb, i, title=paste("Sampling data:",i,"(of",npts,")"))}
+		if (run.silent.sam == F){.humboldt.pb.set(userOS, pb, i, title=paste("Sampling data:",i,"(of",npts,"input)"))}
         }
         
     if (!is.null(colspkept)) 

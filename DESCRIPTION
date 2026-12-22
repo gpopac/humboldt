@@ -7,5 +7,6 @@ Depends: R (>= 3.3.0)
 License: GPL-3
 Encoding: UTF-8
 LazyData: false
-Imports: adehabitatHR, adehabitatMA, ade4, terra, gbm, ks, sp, ggplot2, gridExtra, gtable, RColorBrewer, scales, tcltk, parallel, pbapply, spatstat.geom, dplyr, enmSdmX, sf, future, future.apply, progressr 
+Imports: adehabitatHR, adehabitatMA, ade4, terra, gbm, ks, sp, ggplot2, gridExtra, gtable, RColorBrewer, scales, parallel, pbapply, spatstat.geom, dplyr, enmSdmX, sf, future, future.apply, progressr 
+Suggests: tcltk
 Config/roxygen2/version: 8.1.0
