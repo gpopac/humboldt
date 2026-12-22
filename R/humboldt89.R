@@ -54,7 +54,12 @@
 		)
 	}
 	if (is.null(pb)) {
-		# GUI progress bar unavailable - fall back to console progress bar
+		# GUI progress bar unavailable - fall back to console progress bar.
+		# Cap the bar width to the console width so that in-place updates
+		# (carriage returns) do not wrap onto multiple lines in narrow terminals
+		# or when output is redirected to a log file.
+		console_width <- getOption("width")
+		width <- min(width, max(20, console_width - 10))
 		pb <- utils::txtProgressBar(min = min, max = max, initial = initial,
 							width = width, style = 3)
 	} else {
