@@ -34,31 +34,46 @@
 }
 
 #'
-#' Create a progress bar appropriate for the current progress bar mode
+#' Internal session state for progress bars
 #' @keywords internal
+.humboldt <- new.env(parent = emptyenv())
+
 .humboldt.pb.init <- function(userOS, title, min, max, initial = min, width = 300) {
-    if (userOS == 1) {
-        utils::winProgressBar(title = title, min = min, max = max, width = width)
-    } else if (userOS == 2) {
-        tcltk::tkProgressBar(title = title, label = "", min = min, max = max,
-                             initial = initial, width = width)
-    } else {
-        utils::txtProgressBar(min = min, max = max, initial = initial,
-                              width = width, style = 3)
-    }
+	.humboldt$pb_mode <- 3
+	pb <- NULL
+	if (userOS == 1) {
+		pb <- tryCatch(
+			utils::winProgressBar(title = title, min = min, max = max, width = width),
+			error = function(e) NULL
+		)
+	} else if (userOS == 2) {
+		pb <- tryCatch(
+			tcltk::tkProgressBar(title = title, label = "", min = min, max = max,
+							   initial = initial, width = width),
+			error = function(e) NULL
+		)
+	}
+	if (is.null(pb)) {
+		# GUI progress bar unavailable - fall back to console progress bar
+		pb <- utils::txtProgressBar(min = min, max = max, initial = initial,
+							width = width, style = 3)
+	} else {
+		.humboldt$pb_mode <- userOS
+	}
+	pb
 }
 
 #'
 #' Update a progress bar created by .humboldt.pb.init
 #' @keywords internal
 .humboldt.pb.set <- function(userOS, pb, current, title) {
-    if (userOS == 1) {
-        utils::setWinProgressBar(pb, current, title = title)
-    } else if (userOS == 2) {
-        tcltk::setTkProgressBar(pb, current, title = title)
-    } else {
-        utils::setTxtProgressBar(pb, current)
-    }
+	if (.humboldt$pb_mode == 1) {
+		utils::setWinProgressBar(pb, current, title = title)
+	} else if (.humboldt$pb_mode == 2) {
+		tcltk::setTkProgressBar(pb, current, title = title)
+	} else {
+		utils::setTxtProgressBar(pb, current)
+	}
 }
 
 #' Scrub environment data
@@ -759,9 +774,18 @@ humboldt.equivalence.stat <- function(z1, z2, rep = 100, correct.env = T, kern.s
 	z2_sp<-z2$sp
 	z1_glob<-z1$glob.g
 	z2_glob<-z2$glob.g
+	oldPlan <- future::plan()
+		oldHandlers <- getOption("progressr.handlers")
+		on.exit({
+			future::plan(oldPlan)
+			options(progressr.handlers = oldHandlers)
+			}, add = TRUE)
 	future::plan(future::multisession, workers = ncores)
-	progressr::handlers("progress")
-	progressr::handlers(global=TRUE)	
+	if (userOS == 3) {
+		progressr::handlers("txtprogressbar")
+	} else {
+		progressr::handlers("progress")
+	}
 	progressr::with_progress({
 		p <- progressr::progressor(steps = rep)
 		
@@ -966,12 +990,21 @@ humboldt.background.stat<- function(g2e, rep = 100, sim.dir = 1, env.reso, kern.
 			#number of cores attributed for the permutation test
 			}
 	if (ncores > 1) {
+		oldPlan <- future::plan()
+		oldHandlers <- getOption("progressr.handlers")
+		on.exit({
+			future::plan(oldPlan)
+			options(progressr.handlers = oldHandlers)
+			}, add = TRUE)
 		future::plan(future::multisession, workers = ncores)
 		
 		# Choose iteration function
-		iter_fun <- if (force.equal.sample) background.iter.e else background.iter.r
-		progressr::handlers("progress")
-		progressr::handlers(global=TRUE)
+	iter_fun <- if (force.equal.sample) background.iter.e else background.iter.r
+		if (userOS == 3) {
+			progressr::handlers("txtprogressbar")
+		} else {
+			progressr::handlers("progress")
+		}
 		# Run simulations
 		progressr::with_progress({
 		  p <- progressr::progressor(steps = rep)
