@@ -2418,7 +2418,7 @@ humboldt.g2e <- function(env1, env2, sp1, sp2, reduce.env = 2, reductype = "PCA"
 			print("*****************************************************************")
 			print("What to do:")   
 			print("*****************************************************************")
-			print("We recommend that when performing NDT, if reducing E-space to shared analogous environments reduces the number of occurrences to less than 75% of input points, the authors do not perform a NDT test.") 
+			print("We recommend that when performing NDT, if reducing E-space to shared analogous environments reduces the number of occurrences to less than 25% of input points, the authors do not perform a NDT test.") 
 			print("*****************************************************************")
 			print("*****************************************************************")
 			print("State this in methods:")
@@ -2433,7 +2433,7 @@ humboldt.g2e <- function(env1, env2, sp1, sp2, reduce.env = 2, reductype = "PCA"
 			print("*****************************************************************")
 			print("In table legends state:")
 			print("*****************************************************************")
-			print("*Due to a quantitative limitation of the NDT when comparing species with dramatically different distributions, particularly those with very small ranges (e.g., a large vs. a tiny range), NOT tests were not run in these species comparisons, instead we report the results of the NOT as final tests per software recommendation.")  
+			print("*Due to a quantitative limitation of the NDT when comparing species with dramatically different distributions, particularly those with very small ranges (e.g., a large vs. a tiny range), NDT tests were not run in these species comparisons; instead we report the results of the NOT as final tests per software recommendation.")  
             print("*****************************************************************")
             print("*****************************************************************")
 			}
@@ -2508,7 +2508,7 @@ humboldt.g2e <- function(env1, env2, sp1, sp2, reduce.env = 2, reductype = "PCA"
 			print("*****************************************************************")
 			print("What to do:")   
 			print("*****************************************************************")
-			print("We recommend that when performing NDT, if reducing E-space to shared analogous environments reduces the number of occurrences to less than 75% of input points, the authors do not perform a NDT test.") 
+			print("We recommend that when performing NDT, if reducing E-space to shared analogous environments reduces the number of occurrences to less than 25% of input points, the authors do not perform a NDT test.") 
 			print("*****************************************************************")
 			print("*****************************************************************")
 			print("State this in methods:")
@@ -2523,7 +2523,7 @@ humboldt.g2e <- function(env1, env2, sp1, sp2, reduce.env = 2, reductype = "PCA"
 			print("*****************************************************************")
 			print("In table legends state:")
 			print("*****************************************************************")
-			print("*Due to a quantitative limitation of the NDT when comparing species with dramatically different distributions, particularly those with very small ranges (e.g., a large vs. a tiny range), NOT tests were not run in these species comparisons, instead we report the results of the NOT as final tests per software recommendation.")  
+			print("*Due to a quantitative limitation of the NDT when comparing species with dramatically different distributions, particularly those with very small ranges (e.g., a large vs. a tiny range), NDT tests were not run in these species comparisons; instead we report the results of the NOT as final tests per software recommendation.")  
             print("*****************************************************************")
             print("*****************************************************************")
 			}
@@ -2735,8 +2735,8 @@ humboldt.g2e <- function(env1, env2, sp1, sp2, reduce.env = 2, reductype = "PCA"
             " localities removed from sp 2 dataset (from a total of remaining sites ", RedP1spzz, 
             " after Step 1),", nrow(scores.sp2),"localities remain"))
 			
-		remainzz_SP2 = RedP1spzz - nrow(scores.sp2)
-		startzz_SP2 = nrow(scores.sp2)
+		remainzz_SP2 = nrow(scores.sp2)
+		startzz_SP2 = nrow(scores.sp2FULL)
 		ratiozz_SP2 = remainzz_SP2/startzz_SP2
 		percentzz_SP2 = round(ratiozz_SP2 *100,2)
 		if( ratiozz_SP2 < 0.26){
@@ -2749,7 +2749,7 @@ humboldt.g2e <- function(env1, env2, sp1, sp2, reduce.env = 2, reductype = "PCA"
 			print("*****************************************************************")
 			print("What to do:")   
 			print("*****************************************************************")
-			print("We recommend that when performing NDT, if reducing E-space to shared analogous environments reduces the number of occurrences to less than 75% of input points, the authors do not perform a NDT test.") 
+			print("We recommend that when performing NDT, if reducing E-space to shared analogous environments reduces the number of occurrences to less than 25% of input points, the authors do not perform a NDT test.") 
 			print("*****************************************************************")
 			print("*****************************************************************")
 			print("State this in methods:")
@@ -2764,7 +2764,7 @@ humboldt.g2e <- function(env1, env2, sp1, sp2, reduce.env = 2, reductype = "PCA"
 			print("*****************************************************************")
 			print("In table legends state:")
 			print("*****************************************************************")
-			print("*Due to a quantitative limitation of the NDT when comparing species with dramatically different distributions, particularly those with very small ranges (e.g., a large vs. a tiny range), NOT tests were not run in these species comparisons, instead we report the results of the NOT as final tests per software recommendation.")  
+			print("*Due to a quantitative limitation of the NDT when comparing species with dramatically different distributions, particularly those with very small ranges (e.g., a large vs. a tiny range), NDT tests were not run in these species comparisons; instead we report the results of the NOT as final tests per software recommendation.")  
             print("*****************************************************************")
             print("*****************************************************************")
 			}
@@ -2931,8 +2931,8 @@ humboldt.g2e <- function(env1, env2, sp1, sp2, reduce.env = 2, reductype = "PCA"
         env1s2.rpts<<-nrow(scores.env1); sp1s2.rpts<<-nrow(scores.sp1);env2s2.rpts<<-nrow(scores.env2); sp2s2.rpts<<-nrow(scores.sp2)
         # print(nrow(scores.env12))
 					
-		remainzz_SP2 = RedP2spzz - nrow(scores.sp1)
-		startzz_SP2 = nrow(scores.sp1)
+		remainzz_SP2 = nrow(scores.sp1)
+		startzz_SP2 = nrow(scores.sp1FULL)
 		ratiozz_SP2 = remainzz_SP2/startzz_SP2
 		percentzz_SP2 = round(ratiozz_SP2 *100,2)
 		if( ratiozz_SP2 < 0.26){
@@ -2945,7 +2945,7 @@ humboldt.g2e <- function(env1, env2, sp1, sp2, reduce.env = 2, reductype = "PCA"
 			print("*****************************************************************")
 			print("What to do:")   
 			print("*****************************************************************")
-			print("We recommend that when performing NDT, if reducing E-space to shared analogous environments reduces the number of occurrences to less than 75% of input points, the authors do not perform a NDT test.") 
+			print("We recommend that when performing NDT, if reducing E-space to shared analogous environments reduces the number of occurrences to less than 25% of input points, the authors do not perform a NDT test.") 
 			print("*****************************************************************")
 			print("*****************************************************************")
 			print("State this in methods:")
@@ -2960,7 +2960,7 @@ humboldt.g2e <- function(env1, env2, sp1, sp2, reduce.env = 2, reductype = "PCA"
 			print("*****************************************************************")
 			print("In table legends state:")
 			print("*****************************************************************")
-			print("*Due to a quantitative limitation of the NDT when comparing species with dramatically different distributions, particularly those with very small ranges (e.g., a large vs. a tiny range), NOT tests were not run in these species comparisons, instead we report the results of the NOT as final tests per software recommendation.")  
+			print("*Due to a quantitative limitation of the NDT when comparing species with dramatically different distributions, particularly those with very small ranges (e.g., a large vs. a tiny range), NDT tests were not run in these species comparisons; instead we report the results of the NOT as final tests per software recommendation.")  
             print("*****************************************************************")
             print("*****************************************************************")
 			}
@@ -3207,7 +3207,7 @@ humboldt.g2e <- function(env1, env2, sp1, sp2, reduce.env = 2, reductype = "PCA"
 			print("*****************************************************************")
 			print("What to do:")   
 			print("*****************************************************************")
-			print("We recommend that when performing NDT, if reducing E-space to shared analogous environments reduces the number of occurrences to less than 75% of input points, the authors do not perform a NDT test.") 
+			print("We recommend that when performing NDT, if reducing E-space to shared analogous environments reduces the number of occurrences to less than 25% of input points, the authors do not perform a NDT test.") 
 			print("*****************************************************************")
 			print("*****************************************************************")
 			print("State this in methods:")
@@ -3222,7 +3222,7 @@ humboldt.g2e <- function(env1, env2, sp1, sp2, reduce.env = 2, reductype = "PCA"
 			print("*****************************************************************")
 			print("In table legends state:")
 			print("*****************************************************************")
-			print("*Due to a quantitative limitation of the NDT when comparing species with dramatically different distributions, particularly those with very small ranges (e.g., a large vs. a tiny range), NOT tests were not run in these species comparisons, instead we report the results of the NOT as final tests per software recommendation.")  
+			print("*Due to a quantitative limitation of the NDT when comparing species with dramatically different distributions, particularly those with very small ranges (e.g., a large vs. a tiny range), NDT tests were not run in these species comparisons; instead we report the results of the NOT as final tests per software recommendation.")  
             print("*****************************************************************")
             print("*****************************************************************")
 			}
